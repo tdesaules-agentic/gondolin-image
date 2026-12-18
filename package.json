@@ -1,0 +1,8 @@
+{
+  "name": "gondolin-image",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "build": "bash build.sh" },
+  "dependencies": { "cbor2": "2.4.2" }
+}

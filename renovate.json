@@ -1,0 +1,23 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "automerge": false,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^development\\.json$/"],
+      "matchStrings": ["\"krunfwVersion\":\\s*\"(?<currentValue>v[0-9.]+)\""],
+      "depNameTemplate": "libkrun/libkrunfw",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^development\\.json$/"],
+      "matchStrings": ["\"version\":\\s*\"(?<currentValue>[0-9.]+)\""],
+      "depNameTemplate": "alpine",
+      "packageNameTemplate": "docker.io/library/alpine",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "semver"
+    }
+  ]
+}

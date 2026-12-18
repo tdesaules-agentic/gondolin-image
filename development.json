@@ -1,0 +1,18 @@
+{
+  "imageName": "development",
+  "arch": "x86_64",
+  "distro": "alpine",
+  "alpine": {
+    "version": "3.23.7",
+    "krunfwVersion": "v6.1.0",
+    "kernelPackage": "linux-virt",
+    "kernelImage": "vmlinuz-virt",
+    "rootfsPackages": [
+      "linux-virt", "bash", "ca-certificates", "ca-certificates-bundle",
+      "e2fsprogs", "e2fsprogs-extra", "openssh", "curl", "jq", "ripgrep",
+      "git", "github-cli", "glab", "python3", "nodejs", "npm", "go", "rust",
+      "cargo", "build-base", "helm", "kubectl"
+    ]
+  },
+  "rootfs": { "label": "gondolin-root" }
+}

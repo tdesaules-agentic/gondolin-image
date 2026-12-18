@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+test "$(podman info --format '{{.Host.Security.Rootless}}')" = true
+test "$(getenforce)" = Enforcing
+test -s .build/guest/manifest.json
+podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
+    --security-opt=no-new-privileges --pids-limit=256 --memory=4g \
+    -v "$PWD/.build/guest:/opt/guest:ro,Z" -e PROBE_ONLY=container \
+    "${PI_IMAGE:-localhost/pi-container:phase4}" \
+    gondolin exec --image /opt/guest --vmm krun --allow-host example.org -- sh -ec '
+        uname -r
+        test "$(uname -r)" = 7.3.8
+        test -z "${PROBE_ONLY:-}"
+        test ! -e /opt/guest/manifest.json
+        test ! -e /run/podman/podman.sock
+        git --version
+        gh --version
+        glab --version
+        go version
+        rustc --version
+        cargo --version
+        node --version
+        helm version --short
+        kubectl version --client
+        mkdir /tmp/repo && cd /tmp/repo
+        git init -q -b main
+        git -c user.name=test -c user.email=test@example.invalid commit -qm test --allow-empty
+        test "$(git rev-list --count HEAD)" = 1
+        echo "fn main() { println!(\"rust\"); }" > smoke.rs
+        rustc smoke.rs
+        test "$(./smoke)" = rust
+        printf "package main\nfunc main() { println(\"go\") }\n" > smoke.go
+        test "$(GOMAXPROCS=2 go run smoke.go 2>&1)" = go
+        curl -fsS --max-time 15 -o /dev/null https://example.org/
+        test "$(curl -sS --max-time 15 -o /dev/null -w "%{http_code}" https://example.com/)" = 403
+    '
