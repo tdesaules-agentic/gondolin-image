@@ -24,3 +24,28 @@ The expected krun guest kernel is Linux 7.3.8. Update the
 libkrunfw archive checksum and expected kernel alongside its version.
 Alpine packages resolve from live indexes; retain and promote the verified
 guest files together rather than rebuilding from the same package names.
+
+## Distribution
+
+`bash package.sh` packs the six boot files from a completed local build.
+It verifies the extracted archive with the same Gondolin revision.
+The branch workflow builds a scratch transport containing only
+`gondolin-linux-amd64.tar.zst` and its SHA-256 file. This transport is not
+a runnable image. The tarball is the ORAS payload.
+
+After loading the candidate OCI archive into Podman, use its image ID:
+
+```sh
+set -eu
+mkdir -p .build/candidate/guest
+cid=$(podman create "$IMAGE_ID" /unused)
+podman cp "$cid:/." .build/candidate/
+podman rm "$cid"
+(cd .build/candidate && sha256sum -c gondolin-linux-amd64.tar.zst.sha256)
+tar --zstd -xf .build/candidate/gondolin-linux-amd64.tar.zst \
+    -C .build/candidate/guest
+GUEST_DIR=.build/candidate/guest PI_IMAGE="$RUNTIME_ID" bash test.sh
+```
+
+Only a successful KVM boot qualifies the candidate for publication.
+Maintenance uses `BOT_APP_ID` and `BOT_APP_PRIVATE_KEY` on main.
