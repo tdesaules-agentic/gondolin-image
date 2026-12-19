@@ -1,0 +1,7 @@
+*
+!Containerfile
+!build.sh
+!package.sh
+!development.json
+!package.json
+!package-lock.json

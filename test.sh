@@ -3,10 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 test "$(podman info --format '{{.Host.Security.Rootless}}')" = true
 test "$(getenforce)" = Enforcing
-test -s .build/guest/manifest.json
+guest=$(realpath "${GUEST_DIR:-.build/guest}")
+test -s "$guest/manifest.json"
 podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
     --security-opt=no-new-privileges --pids-limit=256 --memory=4g \
-    -v "$PWD/.build/guest:/opt/guest:ro,Z" -e PROBE_ONLY=container \
+    -v "$guest:/opt/guest:ro,Z" -e PROBE_ONLY=container \
     "${PI_IMAGE:-localhost/agentic-runtime:phase4}" \
     gondolin exec --image /opt/guest --vmm krun --allow-host example.org -- sh -ec '
         uname -r
@@ -16,7 +17,7 @@ podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
         test ! -e /run/podman/podman.sock
         git --version
         gh --version
-        glab --version
+        GLAB_CHECK_UPDATE=false glab --version
         go version
         rustc --version
         cargo --version
