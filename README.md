@@ -1,6 +1,6 @@
 # Gondolin development guest
 
-Linux x86_64 guest for `tdesaules-agentic/pi-container`. The Alpine rootfs
+Linux x86_64 guest for `tdesaules-agentic/agentic-runtime`. The Alpine rootfs
 contains the development tools; the krun backend boots a separate libkrunfw
 kernel. The Alpine `linux-virt` package is for QEMU, not the krun boot test.
 

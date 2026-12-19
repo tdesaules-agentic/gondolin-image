@@ -7,7 +7,7 @@ test -s .build/guest/manifest.json
 podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
     --security-opt=no-new-privileges --pids-limit=256 --memory=4g \
     -v "$PWD/.build/guest:/opt/guest:ro,Z" -e PROBE_ONLY=container \
-    "${PI_IMAGE:-localhost/pi-container:phase4}" \
+    "${PI_IMAGE:-localhost/agentic-runtime:phase4}" \
     gondolin exec --image /opt/guest --vmm krun --allow-host example.org -- sh -ec '
         uname -r
         test "$(uname -r)" = 7.3.8
