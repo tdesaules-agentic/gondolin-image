@@ -14,8 +14,10 @@ npm run build
 bash test.sh
 ```
 
-The test needs a local runtime image (`PI_IMAGE`), rootless Podman, SELinux
-enforcing, KVM and outbound HTTPS. It boots `.build/guest` read-only under
+The test needs a local runtime image (`PI_IMAGE`), rootless Podman, KVM
+and outbound HTTPS. Local runs also require SELinux enforcing. Hosted
+Ubuntu exercises KVM without claiming Fedora SELinux coverage.
+It boots `.build/guest` read-only under
 krun with a disposable overlay. No forge credentials are required.
 
 The builder is pinned to the upstream x86_64 ELF boot fix. Its library lookup

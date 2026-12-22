@@ -2,7 +2,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 test "$(podman info --format '{{.Host.Security.Rootless}}')" = true
-test "$(getenforce)" = Enforcing
+test -r /dev/kvm && test -w /dev/kvm || exit 1
+# Hosted Ubuntu exercises KVM; SELinux enforcement is a separate Fedora check.
+if [[ ${GITHUB_ACTIONS:-} != true || ${RUNNER_ENVIRONMENT:-} != github-hosted ]]; then
+    test "$(getenforce)" = Enforcing
+fi
 guest=$(realpath "${GUEST_DIR:-.build/guest}")
 test -s "$guest/manifest.json"
 podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
