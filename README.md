@@ -49,5 +49,14 @@ tar --zstd -xf .build/candidate/gondolin-linux-amd64.tar.zst \
 GUEST_DIR=.build/candidate/guest PI_IMAGE="$RUNTIME_ID" bash test.sh
 ```
 
-Only a successful KVM boot qualifies the candidate for publication.
+The `development` job for this guest boots it with the pinned runtime,
+tests the developer tools and exercises mission isolation. Scans inventory
+the extracted guest filesystem. Branch artifacts are for diagnostics only.
+
+Dispatch `release` on `main` to prepare an annotated version tag. The tag
+run rechecks the OCI transport and the booted tarball separately. It publishes
+the tarball as one ORAS layer at `ghcr.io/tdesaules-agentic/gondolin-image`
+and records the package digest in `release-evidence.json`. Rerun all jobs
+if a new tag attempt needs fresh qualification.
+
 Maintenance uses `BOT_APP_ID` and `BOT_APP_PRIVATE_KEY` on main.
