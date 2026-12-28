@@ -1,5 +1,5 @@
 # Quay retires superseded Fedora manifests; follow the major release tag.
-FROM quay.io/fedora/fedora-minimal:45 AS build
+FROM quay.io/fedora/fedora-minimal:46 AS build
 # Fedora mirrors rotate patch levels; consume the current Fedora 45 fixes.
 # hadolint ignore=DL3041
 RUN microdnf install -y --setopt=install_weak_deps=0 \
