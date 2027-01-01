@@ -3,7 +3,7 @@
   "arch": "x86_64",
   "distro": "alpine",
   "alpine": {
-    "version": "3.23.7",
+    "version": "3.25.1",
     "krunfwVersion": "v6.1.0",
     "kernelPackage": "linux-virt",
     "kernelImage": "vmlinuz-virt",
