@@ -16,23 +16,28 @@ podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
     gondolin exec --image /opt/guest --vmm krun --allow-host example.org -- sh -ec '
         uname -r
         test "$(uname -r)" = 7.3.8+
-        cat /etc/alpine-release
-        test "$(cat /etc/alpine-release)" = "$1"
+        cat /etc/fedora-release
+        . /etc/os-release
+        test "$ID" = fedora
+        test "$VERSION_ID" = "$1"
+        getconf GNU_LIBC_VERSION
         test -z "${PROBE_ONLY:-}"
         test ! -e /opt/guest/manifest.json
         test ! -e /run/podman/podman.sock
-        git --version
+        test "$GIT_SSL_CAINFO" = "$SSL_CERT_FILE"
+        test -s "$GIT_SSL_CAINFO"
         mise --version
         test "$MISE_ALL_COMPILE" = false
         test "$MISE_PARANOID" = 1
         test "$MISE_DATA_DIR" = /opt/mise
-        for tool in node npm python3 rg; do
+        export GLAB_CHECK_UPDATE=false GH_NO_UPDATE_NOTIFIER=1
+        for tool in bash git ssh curl jq rg python3 gh glab node; do
             case "$(readlink -f "$(command -v "$tool")")" in
-                /opt/mise/installs/*) "$tool" --version ;;
+                /opt/mise/installs/*) if [ "$tool" = ssh ]; then ssh -V; else "$tool" --version; fi ;;
                 *) echo "Unexpected source: $tool" >&2; exit 1 ;;
             esac
         done
-        for tool in go cargo rustc helm kubectl gh glab jq; do
+        for tool in go cargo rustc helm kubectl npm npx; do
             if command -v "$tool"; then exit 1; fi
         done
         mkdir /tmp/repo && cd /tmp/repo
@@ -47,7 +52,7 @@ podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
         rg -q tested smoke.txt
         curl -fsS --max-time 15 -o /dev/null https://example.org/
         test "$(curl -sS --max-time 15 -o /dev/null -w "%{http_code}" https://example.com/)" = 403
-    ' smoke "$(jq -er .alpine.version development.json)"
+    ' smoke "$(jq -er '.oci.image | split(":")[-1]' development.json)"
 if [[ ${MISE_PROBE:-0} == 1 ]]; then
     podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
         --security-opt=no-new-privileges --pids-limit=256 --memory=4g \
@@ -58,6 +63,7 @@ if [[ ${MISE_PROBE:-0} == 1 ]]; then
         --allow-host mise-versions.jdx.dev --allow-host mise.jdx.dev \
         --allow-host tuf-repo.github.com --allow-host '*.sigstore.dev' -- sh -ec '
             cd /tmp
-            mise install jq@1.8.2
-            test "$(MISE_OFFLINE=1 mise exec jq@1.8.2 -- jq --version)" = jq-1.8.2'
+            git ls-remote --exit-code https://github.com/jdx/mise.git HEAD
+            mise install fd@10.5.2
+            test "$(MISE_OFFLINE=1 mise exec fd@10.5.2 -- fd --version)" = "fd 10.5.2"'
 fi

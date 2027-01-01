@@ -1,17 +1,16 @@
 # Gondolin development guest
 
-Linux x86_64 guest for `tdesaules-agentic/agentic-runtime`. The Alpine rootfs
-contains mise and the router prerequisites; krun boots a separate libkrunfw
-kernel. The Alpine `linux-virt` package is for QEMU, not the krun boot test.
+Linux x86_64 guest for `tdesaules-agentic/agentic-runtime`. Fedora Minimal 45
+supplies the glibc userland. The Gondolin SDK's `alpine` build mode supplies
+the initramfs and QEMU kernel only. The krun backend boots libkrunfw.
 
 ## Local build
 
-Use rootless Podman, Node.js 24 or newer, npm, Bash, curl, tar, cpio, lz4
-and e2fsprogs. Local builds use the Containerfile's Alpine tools stage.
+Use rootless Podman, Bash, tar, zstd and sha256sum. The same Containerfile
+builds the verified guest for local and hosted tests.
 
 ```sh
-npm ci --ignore-scripts
-npm run build
+bash build.sh
 bash test.sh
 ```
 
@@ -22,53 +21,64 @@ It boots `.build/guest` read-only under
 krun with a disposable overlay. No forge credentials are required.
 
 The npm lockfile pins the Gondolin builder including the x86_64 ELF boot
-fix. Only its temporary copy is adapted to the multiarch library layout.
+fix. Its temporary copy imports the staged Fedora filesystem without a
+nested container engine and adapts the multiarch firmware library lookup.
+The SDK retains its OCI symlink checks and produces all boot assets.
 The build consumes the SHA-256 verified libkrunfw x86_64 shared archive
 in a fresh cache. The krun kernel for v6.1.1 reports `7.3.8+`. The smoke
-test checks the actual Alpine release and kernel separately.
-Alpine packages resolve from live indexes; retain and promote the verified
+test checks the Fedora release, glibc and kernel separately.
+Packages resolve from live indexes; retain and promote the verified
 guest files together rather than rebuilding from the same package names.
 
 ## Tool installation
 
-The Alpine base supplies the kernel, boot services, shell, Git, SSH client,
-curl, certificates, filesystem utilities and shared libraries. The verified
-mise bootstrap installs prebuilt Node.js (with npm), Python and ripgrep from
-`tools/mise.lock`. The router needs these even without network access.
-The Fedora builder also installs its Node.js through the same lockfile.
+The Fedora base supplies the boot shell, certificate store, networking,
+filesystem utilities and shared libraries. The default Bash, Git, OpenSSH
+client and curl use the locked conda-forge backend of mise. The remaining
+base tools are jq, ripgrep, Python, gh and glab, also provisioned by mise.
+All nine are available without downloading anything when the VM starts.
+Fedora's shell remains available as `/bin/sh` for boot and mise wrappers.
+No SSH service runs in the guest.
+Git verifies HTTPS through the guest CA bundle assembled at boot. The
+conda-forge Git build needs `GIT_SSL_CAINFO` to select this bundle.
+
+The project helper requires Node.js even for non-JavaScript repositories.
+The builder reuses this locked binary. Activate npm or npx on demand with
+`mise exec node@26.15.1 -- npm --version`.
 
 Install other tools inside the VM only as needed. For example:
 
 ```sh
-mise exec jq@1.8.2 -- jq --version
+mise exec fd@10.5.2 -- fd --version
 mise exec go@1.27.5 -- go test ./...
 ```
 
 `MISE_PARANOID=1` requires explicit trust for new configuration files.
 Inspect project configuration before trusting it. For reviewed projects,
 prefer `mise install --locked`. Do not automatically trust a workspace.
-Use prebuilt musl-compatible releases. Report unavailable binaries instead
+Use prebuilt Linux x64 glibc releases. Report unavailable binaries instead
 of falling back to a source build or an installation on the coordinator.
-Guest installations disappear at expiry. Large toolchains require the
+Guest installations disappear at expiry unless the runtime enables its
+isolated per-mission mise volume. Large toolchains require the
 disk-backed runtime; the workspace persists independently.
-Set `MISE_PROBE=1` and `PI_IMAGE` for an extra KVM test that downloads jq,
+Set `MISE_PROBE=1` and `PI_IMAGE` for an extra KVM test that downloads fd,
 checks its attestations and runs it a second time offline.
 
 ## Maintenance
 
 The weekly `maintenance` workflow runs Renovate without automerge. It tracks
-Alpine stable versions, the npm builder and lockfile, the firmware release
+Alpine boot dependencies, the npm builder and lockfile, the firmware release
 and its SHA-256 via `github-release-attachments`, mise, Fedora and workflow
 pins. Review any new kernel string in `test.sh`. Refresh `tools/mise.lock`
-with `mise lock -p linux-x64-musl` and `mise lock -p linux-x64 node` from
-`tools/`. Check both Node URLs and SHA-256 against the official Node release.
-The musl backend may suggest unofficial builds; keep the official archive.
-Alpine packages resolve when building the guest. The SDK used by
+with `mise lock -p linux-x64` from `tools/`. Check the Node SHA-256 against
+the official release. Upgrade Fedora together in the Containerfile, OCI
+metadata and builder check after qualifying the coordinator release.
+The SDK used by
 the running coordinator is pinned separately in `agentic-runtime`.
 
 ## Distribution
 
-`bash package.sh` packs the six boot files from a completed local build.
+Inside the builder `bash package.sh` packs the six boot files.
 It verifies the extracted archive with the same Gondolin revision.
 The branch workflow builds a scratch transport containing only
 `gondolin-linux-amd64.tar.zst` and its SHA-256 file. This transport is not

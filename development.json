@@ -1,5 +1,5 @@
 {
-  "imageName": "development",
+  "imageName": "fedora-minimal",
   "arch": "x86_64",
   "distro": "alpine",
   "alpine": {
@@ -7,24 +7,15 @@
     "krunfwVersion": "v6.1.1",
     "krunfwSha256": "bbe49a97488feeda3fbec9fed5cac2193ee022e352ab2745f709ed64d5d622db",
     "kernelPackage": "linux-virt",
-    "kernelImage": "vmlinuz-virt",
-    "rootfsPackages": [
-      "linux-virt", "bash", "ca-certificates", "ca-certificates-bundle",
-      "e2fsprogs", "e2fsprogs-extra", "openssh-client-default", "curl",
-      "git", "libstdc++", "libatomic"
-    ]
+    "kernelImage": "vmlinuz-virt"
   },
+  "oci": { "image": "quay.io/fedora/fedora-minimal:45" },
   "env": {
+    "GIT_SSL_CAINFO": "/run/gondolin/ca-certificates.crt",
     "MISE_ALL_COMPILE": "false",
     "MISE_PARANOID": "1",
     "MISE_DATA_DIR": "/opt/mise",
     "MISE_GITHUB_GH_CLI_TOKENS": "false"
-  },
-  "postBuild": {
-    "copy": [
-      { "src": ".build/tools/opt/mise/installs", "dest": "/opt/mise/installs" },
-      { "src": ".build/tools/usr/local/bin", "dest": "/usr/bin" }
-    ]
   },
   "rootfs": { "label": "gondolin-root" }
 }
