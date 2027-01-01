@@ -24,6 +24,7 @@ podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
         git --version
         mise --version
         test "$MISE_ALL_COMPILE" = false
+        test "$MISE_PARANOID" = 1
         test "$MISE_DATA_DIR" = /opt/mise
         for tool in node npm python3 rg; do
             case "$(readlink -f "$(command -v "$tool")")" in
@@ -35,6 +36,9 @@ podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
             if command -v "$tool"; then exit 1; fi
         done
         mkdir /tmp/repo && cd /tmp/repo
+        printf "[env]\nUNREVIEWED = \"yes\"\n" > mise.toml
+        if MISE_OFFLINE=1 mise exec -- true 2>error; then exit 1; fi
+        grep -q "not trusted" error
         git init -q -b main
         git -c user.name=test -c user.email=test@example.invalid commit -qm test --allow-empty
         test "$(git rev-list --count HEAD)" = 1

@@ -44,6 +44,7 @@ mise exec jq@1.8.2 -- jq --version
 mise exec go@1.27.5 -- go test ./...
 ```
 
+`MISE_PARANOID=1` requires explicit trust for new configuration files.
 Inspect project configuration before trusting it. For reviewed projects,
 prefer `mise install --locked`. Do not automatically trust a workspace.
 Use prebuilt musl-compatible releases. Report unavailable binaries instead
