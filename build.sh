@@ -6,6 +6,21 @@ for tool in node curl tar sha256sum cpio lz4 mke2fs debugfs; do
 done
 
 mkdir -p .build
+if [[ ${GONDOLIN_STAGED_TOOLS:-0} != 1 ]]; then
+    # Use the same musl stage for local builds. Cross-installing from glibc
+    # fails when mise checks the freshly installed Python and Node binaries.
+    command -v podman >/dev/null
+    tools_image=$(podman build --target tools --quiet .)
+    tools_container=$(podman create "$tools_image" /bin/true)
+    trap 'podman rm -v "$tools_container" >/dev/null' EXIT
+    rm -rf .build/tools
+    mkdir -p .build/tools/{usr/local/bin,opt/mise/installs}
+    podman cp "$tools_container:/usr/local/bin/." .build/tools/usr/local/bin/
+    podman cp "$tools_container:/opt/mise/installs/." .build/tools/opt/mise/installs/
+    podman rm -v "$tools_container" >/dev/null
+    trap - EXIT
+fi
+test -x .build/tools/usr/local/bin/mise
 builder=$(mktemp -d "$PWD/.build/builder.XXXXXXXX")
 trap 'rm -rf "$builder"' EXIT
 export XDG_CACHE_HOME="$builder/cache"
