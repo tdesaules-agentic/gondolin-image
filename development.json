@@ -3,8 +3,9 @@
   "arch": "x86_64",
   "distro": "alpine",
   "alpine": {
-    "version": "3.23.7",
-    "krunfwVersion": "v6.1.0",
+    "version": "3.25.1",
+    "krunfwVersion": "v6.1.1",
+    "krunfwSha256": "bbe49a97488feeda3fbec9fed5cac2193ee022e352ab2745f709ed64d5d622db",
     "kernelPackage": "linux-virt",
     "kernelImage": "vmlinuz-virt",
     "rootfsPackages": [

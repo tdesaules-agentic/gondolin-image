@@ -5,10 +5,10 @@ for tool in node curl tar sha256sum cpio lz4 mke2fs debugfs; do
     command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
 done
 
-# The npm 0.14.0 builder predates the x86_64 ELF boot fix (upstream PR 195).
-revision=549505a8df7592f682f9d1167e2bccd98578c34d
 mkdir -p .build
-export XDG_CACHE_HOME="$PWD/.build/cache"
+builder=$(mktemp -d "$PWD/.build/builder.XXXXXXXX")
+trap 'rm -rf "$builder"' EXIT
+export XDG_CACHE_HOME="$builder/cache"
 fetch() {
     local url=$1 file=$2 digest=$3
     if [[ ! -f $file ]]; then
@@ -17,24 +17,30 @@ fetch() {
     fi
     echo "$digest  $file" | sha256sum -c -
 }
-fetch "https://codeload.github.com/earendil-works/gondolin/tar.gz/$revision" \
-    ".build/$revision.tar.gz" 85b08d40bcd367b87f0d52af7b1363971bbe4df667ea8b65d9015781c3942dac
-tar -xzf ".build/$revision.tar.gz" -C .build
-cli=".build/gondolin-$revision/host/bin/gondolin.ts"
+cp -R node_modules/@earendil-works/gondolin "$builder/gondolin"
+cli="$builder/gondolin/bin/gondolin.js"
 # libkrunfw 6 packages the library in a multiarch subdirectory. Adapt only
 # the pinned builder's lookup; leave the checksum-verified archive intact.
-node --input-type=module - ".build/gondolin-$revision/host/src/build/native.ts" <<'JS'
+node --input-type=module - "$builder/gondolin/dist/src/build/native.js" <<'JS'
 import { readFileSync, writeFileSync } from "node:fs";
 const path = process.argv[2];
 const source = readFileSync(path, "utf8");
 const lookup = 'path.join(extractDir, "lib", "libkrunfw.so")';
-if (source.split(lookup).length !== 2) throw Error("Unexpected libkrunfw lookup");
-writeFileSync(path, source.replace(lookup, 'path.join(extractDir, "lib", "x86_64-linux-gnu", "libkrunfw.so")'));
+const download = "await download(prebuiltUrl, prebuiltPath);";
+if (source.split(lookup).length !== 2 || source.split(download).length !== 2) {
+  throw Error("Review upstream libkrunfw handling");
+}
+// Only consume the pinned shared library, even if a prebuilt asset appears.
+writeFileSync(path, source
+  .replace(lookup, 'path.join(extractDir, "lib", "x86_64-linux-gnu", "libkrunfw.so")')
+  .replace(download, 'return {archivePath: path.join(releaseDir, "libkrunfw-x86_64.tgz"), kind: "shared"};'));
 JS
 fw=$(node -p 'require("./development.json").alpine.krunfwVersion')
+digest=$(node -p 'require("./development.json").alpine.krunfwSha256')
+[[ $fw =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $digest =~ ^[0-9a-f]{64}$ ]]
 dir="$XDG_CACHE_HOME/gondolin/build/libkrunfw/downloads/$fw/x86_64"
 mkdir -p "$dir"
 fetch "https://github.com/libkrun/libkrunfw/releases/download/$fw/libkrunfw-x86_64.tgz" \
-    "$dir/libkrunfw-x86_64.tgz" 6ee4d04a9a08df85373de9f824323483fcebbad7a20f45dbf0f3be2658c898ab
+    "$dir/libkrunfw-x86_64.tgz" "$digest"
 node "$cli" build --config development.json --output .build/guest
 node "$cli" build --verify .build/guest

@@ -11,6 +11,6 @@ tar --format=ustar --mtime=@0 --owner=0 --group=0 --numeric-owner \
     zstd -q -T1 -3 -o "$tmp/$archive"
 mkdir "$tmp/check"
 tar --zstd -xf "$tmp/$archive" -C "$tmp/check"
-node .build/gondolin-549505a8df7592f682f9d1167e2bccd98578c34d/host/bin/gondolin.ts build --verify "$tmp/check"
+node_modules/.bin/gondolin build --verify "$tmp/check"
 (cd "$tmp" && sha256sum "$archive" > "$archive.sha256")
 mv "$tmp/$archive" "$tmp/$archive.sha256" .build/dist/

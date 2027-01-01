@@ -15,9 +15,17 @@
     {
       "customType": "regex",
       "managerFilePatterns": ["/^development\\.json$/"],
-      "matchStrings": ["\"krunfwVersion\":\\s*\"(?<currentValue>v[0-9.]+)\""],
+      "matchStrings": ["\"krunfwVersion\":\\s*\"(?<currentValue>v[0-9.]+)\",\\s*\"krunfwSha256\":\\s*\"(?<currentDigest>[a-f0-9]{64})\""],
       "depNameTemplate": "libkrun/libkrunfw",
-      "datasourceTemplate": "github-releases"
+      "datasourceTemplate": "github-release-attachments"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^Containerfile$/"],
+      "matchStrings": ["ARG NODE_VERSION=(?<currentValue>[0-9.]+)"],
+      "depNameTemplate": "nodejs/node",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
     },
     {
       "customType": "regex",

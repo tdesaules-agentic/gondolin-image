@@ -12,10 +12,12 @@ test -s "$guest/manifest.json"
 podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
     --security-opt=no-new-privileges --pids-limit=256 --memory=4g \
     -v "$guest:/opt/guest:ro,Z" -e PROBE_ONLY=container \
-    "${PI_IMAGE:-localhost/agentic-runtime:phase4}" \
+    "${PI_IMAGE:-ghcr.io/tdesaules-agentic/agentic-runtime@sha256:1cc8974762c75fe13d52b0cfa010bc71ca590733be1f7119dbb13aec1dc2e713}" \
     gondolin exec --image /opt/guest --vmm krun --allow-host example.org -- sh -ec '
         uname -r
-        test "$(uname -r)" = 7.3.8
+        test "$(uname -r)" = 7.3.8+
+        cat /etc/alpine-release
+        test "$(cat /etc/alpine-release)" = "$1"
         test -z "${PROBE_ONLY:-}"
         test ! -e /opt/guest/manifest.json
         test ! -e /run/podman/podman.sock
@@ -39,4 +41,4 @@ podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
         test "$(GOMAXPROCS=2 go run smoke.go 2>&1)" = go
         curl -fsS --max-time 15 -o /dev/null https://example.org/
         test "$(curl -sS --max-time 15 -o /dev/null -w "%{http_code}" https://example.com/)" = 403
-    '
+    ' smoke "$(jq -er .alpine.version development.json)"
