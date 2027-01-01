@@ -7,8 +7,9 @@ RUN microdnf install -y --setopt=install_weak_deps=0 \
     && microdnf clean all
 ENV PATH="/usr/local/bin:/usr/sbin:/usr/bin"
 WORKDIR /src
-RUN curl -fsSL --retry 3 https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.xz -o node.tar.xz \
-    && echo '5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864  node.tar.xz' > node.sha256 \
+ARG NODE_VERSION=26.15.1
+RUN curl -fsSL --retry 3 "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" -o node.tar.xz \
+    && echo '382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae  node.tar.xz' > node.sha256 \
     && sha256sum -c node.sha256 \
     && tar -xJf node.tar.xz --strip-components=1 -C /usr/local
 COPY package.json package-lock.json ./

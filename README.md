@@ -20,12 +20,23 @@ Ubuntu exercises KVM without claiming Fedora SELinux coverage.
 It boots `.build/guest` read-only under
 krun with a disposable overlay. No forge credentials are required.
 
-The builder is pinned to the upstream x86_64 ELF boot fix. Its library lookup
-is adapted to the multiarch layout of the verified v6.1.0 release archive.
-The expected krun guest kernel is Linux 7.3.8. Update the
-libkrunfw archive checksum and expected kernel alongside its version.
+The npm lockfile pins the Gondolin builder including the x86_64 ELF boot
+fix. Only its temporary copy is adapted to the multiarch library layout.
+The build consumes the SHA-256 verified libkrunfw x86_64 shared archive
+in a fresh cache. The krun kernel for v6.1.1 reports `7.3.8+`. The smoke
+test checks the actual Alpine release and kernel separately.
 Alpine packages resolve from live indexes; retain and promote the verified
 guest files together rather than rebuilding from the same package names.
+
+## Maintenance
+
+The weekly `maintenance` workflow runs Renovate without automerge. It tracks
+Alpine stable versions, the npm builder and lockfile, the firmware release
+and its SHA-256 via `github-release-attachments`, Node.js, Fedora and workflow
+pins. Review any new kernel string in `test.sh`. Verify the Node archive
+checksum against the upstream SHASUMS before accepting a new builder version.
+The Alpine toolchain is resolved when building the guest. The SDK used by
+the running coordinator is pinned separately in `agentic-runtime`.
 
 ## Distribution
 
