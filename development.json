@@ -4,7 +4,7 @@
   "distro": "alpine",
   "alpine": {
     "version": "3.23.7",
-    "krunfwVersion": "v6.1.0",
+    "krunfwVersion": "v6.1.1",
     "kernelPackage": "linux-virt",
     "kernelImage": "vmlinuz-virt",
     "rootfsPackages": [
