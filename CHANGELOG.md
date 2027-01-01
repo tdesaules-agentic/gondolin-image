@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Merge pull request #8 from tdesaules-agentic/feat/7-alpine-refresh (55a6361)
+- feat(guest): build Alpine 3.25.1 with the released Gondolin toolchain (949997c)
+
 ## 0.1.0
 
 - ci(actions): pin all delivery workflows to catalog 1.21.0 (ac4cd4a)
