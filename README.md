@@ -1,12 +1,13 @@
 # Gondolin development guest
 
 Linux x86_64 guest for `tdesaules-agentic/agentic-runtime`. The Alpine rootfs
-contains the development tools; the krun backend boots a separate libkrunfw
+contains mise and the router prerequisites; krun boots a separate libkrunfw
 kernel. The Alpine `linux-virt` package is for QEMU, not the krun boot test.
 
 ## Local build
 
-Use Node.js 24 or newer, npm, Bash, curl, tar, cpio, lz4 and e2fsprogs.
+Use rootless Podman, Node.js 24 or newer, npm, Bash, curl, tar, cpio, lz4
+and e2fsprogs. Local builds use the Containerfile's Alpine tools stage.
 
 ```sh
 npm ci --ignore-scripts
@@ -28,14 +29,41 @@ test checks the actual Alpine release and kernel separately.
 Alpine packages resolve from live indexes; retain and promote the verified
 guest files together rather than rebuilding from the same package names.
 
+## Tool installation
+
+The Alpine base supplies the kernel, boot services, shell, Git, SSH client,
+curl, certificates, filesystem utilities and shared libraries. The verified
+mise bootstrap installs prebuilt Node.js (with npm), Python and ripgrep from
+`tools/mise.lock`. The router needs these even without network access.
+The Fedora builder also installs its Node.js through the same lockfile.
+
+Install other tools inside the VM only as needed. For example:
+
+```sh
+mise exec jq@1.8.2 -- jq --version
+mise exec go@1.27.5 -- go test ./...
+```
+
+`MISE_PARANOID=1` requires explicit trust for new configuration files.
+Inspect project configuration before trusting it. For reviewed projects,
+prefer `mise install --locked`. Do not automatically trust a workspace.
+Use prebuilt musl-compatible releases. Report unavailable binaries instead
+of falling back to a source build or an installation on the coordinator.
+Guest installations disappear at expiry. Large toolchains require the
+disk-backed runtime; the workspace persists independently.
+Set `MISE_PROBE=1` and `PI_IMAGE` for an extra KVM test that downloads jq,
+checks its attestations and runs it a second time offline.
+
 ## Maintenance
 
 The weekly `maintenance` workflow runs Renovate without automerge. It tracks
 Alpine stable versions, the npm builder and lockfile, the firmware release
-and its SHA-256 via `github-release-attachments`, Node.js, Fedora and workflow
-pins. Review any new kernel string in `test.sh`. Verify the Node archive
-checksum against the upstream SHASUMS before accepting a new builder version.
-The Alpine toolchain is resolved when building the guest. The SDK used by
+and its SHA-256 via `github-release-attachments`, mise, Fedora and workflow
+pins. Review any new kernel string in `test.sh`. Refresh `tools/mise.lock`
+with `mise lock -p linux-x64-musl` and `mise lock -p linux-x64 node` from
+`tools/`. Check both Node URLs and SHA-256 against the official Node release.
+The musl backend may suggest unofficial builds; keep the official archive.
+Alpine packages resolve when building the guest. The SDK used by
 the running coordinator is pinned separately in `agentic-runtime`.
 
 ## Distribution
@@ -61,7 +89,7 @@ GUEST_DIR=.build/candidate/guest PI_IMAGE="$RUNTIME_ID" bash test.sh
 ```
 
 The `development` job for this guest boots it with the pinned runtime,
-tests the developer tools and exercises mission isolation. Scans inventory
+tests the bootstrap tools and exercises mission isolation. Scans inventory
 the extracted guest filesystem. Branch artifacts are for diagnostics only.
 
 Dispatch `release` on `main` to prepare an annotated version tag. The tag

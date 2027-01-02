@@ -5,3 +5,6 @@
 !development.json
 !package.json
 !package-lock.json
+!tools/
+!tools/mise.toml
+!tools/mise.lock

@@ -22,23 +22,42 @@ podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
         test ! -e /opt/guest/manifest.json
         test ! -e /run/podman/podman.sock
         git --version
-        gh --version
-        GLAB_CHECK_UPDATE=false glab --version
-        go version
-        rustc --version
-        cargo --version
-        node --version
-        helm version --short
-        kubectl version --client
+        mise --version
+        test "$MISE_ALL_COMPILE" = false
+        test "$MISE_PARANOID" = 1
+        test "$MISE_DATA_DIR" = /opt/mise
+        for tool in node npm python3 rg; do
+            case "$(readlink -f "$(command -v "$tool")")" in
+                /opt/mise/installs/*) "$tool" --version ;;
+                *) echo "Unexpected source: $tool" >&2; exit 1 ;;
+            esac
+        done
+        for tool in go cargo rustc helm kubectl gh glab jq; do
+            if command -v "$tool"; then exit 1; fi
+        done
         mkdir /tmp/repo && cd /tmp/repo
+        printf "[env]\nUNREVIEWED = \"yes\"\n" > mise.toml
+        if MISE_OFFLINE=1 mise exec -- true 2>error; then exit 1; fi
+        grep -q "not trusted" error
         git init -q -b main
         git -c user.name=test -c user.email=test@example.invalid commit -qm test --allow-empty
         test "$(git rev-list --count HEAD)" = 1
-        echo "fn main() { println!(\"rust\"); }" > smoke.rs
-        rustc smoke.rs
-        test "$(./smoke)" = rust
-        printf "package main\nfunc main() { println(\"go\") }\n" > smoke.go
-        test "$(GOMAXPROCS=2 go run smoke.go 2>&1)" = go
+        node -e "require(\"node:fs\").writeFileSync(\"smoke.txt\", \"tested\")"
+        python3 -c "assert open(\"smoke.txt\").read() == \"tested\""
+        rg -q tested smoke.txt
         curl -fsS --max-time 15 -o /dev/null https://example.org/
         test "$(curl -sS --max-time 15 -o /dev/null -w "%{http_code}" https://example.com/)" = 403
     ' smoke "$(jq -er .alpine.version development.json)"
+if [[ ${MISE_PROBE:-0} == 1 ]]; then
+    podman run --rm --pull=never --device=/dev/kvm --cap-drop=ALL \
+        --security-opt=no-new-privileges --pids-limit=256 --memory=4g \
+        -v "$guest:/opt/guest:ro,Z" "${PI_IMAGE:?set PI_IMAGE for the online probe}" \
+        gondolin exec --image /opt/guest --vmm krun \
+        --allow-host github.com --allow-host api.github.com \
+        --allow-host release-assets.githubusercontent.com \
+        --allow-host mise-versions.jdx.dev --allow-host mise.jdx.dev \
+        --allow-host tuf-repo.github.com --allow-host '*.sigstore.dev' -- sh -ec '
+            cd /tmp
+            mise install jq@1.8.2
+            test "$(MISE_OFFLINE=1 mise exec jq@1.8.2 -- jq --version)" = jq-1.8.2'
+fi

@@ -10,9 +10,20 @@
     "kernelImage": "vmlinuz-virt",
     "rootfsPackages": [
       "linux-virt", "bash", "ca-certificates", "ca-certificates-bundle",
-      "e2fsprogs", "e2fsprogs-extra", "openssh", "curl", "jq", "ripgrep",
-      "git", "github-cli", "glab", "python3", "nodejs", "npm", "go", "rust",
-      "cargo", "build-base", "helm", "kubectl"
+      "e2fsprogs", "e2fsprogs-extra", "openssh-client-default", "curl",
+      "git", "libstdc++", "libatomic"
+    ]
+  },
+  "env": {
+    "MISE_ALL_COMPILE": "false",
+    "MISE_PARANOID": "1",
+    "MISE_DATA_DIR": "/opt/mise",
+    "MISE_GITHUB_GH_CLI_TOKENS": "false"
+  },
+  "postBuild": {
+    "copy": [
+      { "src": ".build/tools/opt/mise/installs", "dest": "/opt/mise/installs" },
+      { "src": ".build/tools/usr/local/bin", "dest": "/usr/bin" }
     ]
   },
   "rootfs": { "label": "gondolin-root" }
