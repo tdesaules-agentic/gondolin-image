@@ -74,8 +74,12 @@ Alpine boot dependencies, the npm builder and lockfile, the firmware release
 and its SHA-256 via `github-release-attachments`, mise, Fedora and workflow
 pins. Review any new kernel string in `test.sh`. Refresh `tools/mise.lock`
 with `mise lock -p linux-x64` from `tools/`. Check the Node SHA-256 against
-the official release. Upgrade Fedora together in the Containerfile, OCI
-metadata and builder check after qualifying the coordinator release.
+the official release. Renovate groups Fedora in the Containerfile, OCI
+metadata and builder check. Review new majors with the coordinator.
+The native mise manager uses the conda-forge registry for Conda packages,
+including OpenSSH's `p` suffix. Its maintenance runner needs a safe-mode
+mise binary to regenerate the lock. Reject a version-only update if the
+corresponding lock entries did not change.
 The SDK used by
 the running coordinator is pinned separately in `agentic-runtime`.
 
