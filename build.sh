@@ -1,26 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+if [[ ${GONDOLIN_STAGED_FEDORA:-0} != 1 ]]; then
+    mkdir -p .build
+    image=$(podman build --quiet .)
+    cid=$(podman create "$image" /unused)
+    stage=$(mktemp -d .build/export.XXXXXXXX)
+    trap 'podman rm -v "$cid" >/dev/null; rm -rf "$stage"' EXIT
+    podman cp "$cid:/." "$stage/"
+    (cd "$stage" && sha256sum -c gondolin-linux-amd64.tar.zst.sha256)
+    mkdir -p .build/guest
+    tar --zstd -xf "$stage/gondolin-linux-amd64.tar.zst" -C .build/guest
+    exit 0
+fi
 for tool in node curl tar sha256sum cpio lz4 mke2fs debugfs; do
     command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
 done
 
 mkdir -p .build
-if [[ ${GONDOLIN_STAGED_TOOLS:-0} != 1 ]]; then
-    # Use the same musl stage for local builds. Cross-installing from glibc
-    # fails when mise checks the freshly installed Python and Node binaries.
-    command -v podman >/dev/null
-    tools_image=$(podman build --target tools --quiet .)
-    tools_container=$(podman create "$tools_image" /bin/true)
-    trap 'podman rm -v "$tools_container" >/dev/null' EXIT
-    rm -rf .build/tools
-    mkdir -p .build/tools/{usr/local/bin,opt/mise/installs}
-    podman cp "$tools_container:/usr/local/bin/." .build/tools/usr/local/bin/
-    podman cp "$tools_container:/opt/mise/installs/." .build/tools/opt/mise/installs/
-    podman rm -v "$tools_container" >/dev/null
-    trap - EXIT
-fi
-test -x .build/tools/usr/local/bin/mise
+test -x /fedora/usr/bin/mise
 builder=$(mktemp -d "$PWD/.build/builder.XXXXXXXX")
 trap 'rm -rf "$builder"' EXIT
 export XDG_CACHE_HOME="$builder/cache"
@@ -33,6 +31,20 @@ fetch() {
     echo "$digest  $file" | sha256sum -c -
 }
 cp -R node_modules/@earendil-works/gondolin "$builder/gondolin"
+# Reuse the staged OCI filesystem. The builder has no nested container
+# engine or socket. Keep the SDK's symlink checks and boot assembly.
+node --input-type=module - "$builder/gondolin/dist/src/alpine/oci.js" <<'JS'
+import { readFileSync, writeFileSync } from "node:fs";
+const path = process.argv[2];
+const source = readFileSync(path, "utf8");
+const entry = "export function exportOciRootfs(opts) {";
+if (source.split(entry).length !== 2) throw Error("Review upstream OCI import");
+writeFileSync(path, source.replace(entry, `${entry}
+    if (opts.image !== "quay.io/fedora/fedora-minimal:45") throw Error("Unexpected Fedora source");
+    execFileSync("cp", ["-a", "/fedora/.", opts.targetDir]);
+    return;
+`));
+JS
 cli="$builder/gondolin/bin/gondolin.js"
 # libkrunfw 6 packages the library in a multiarch subdirectory. Adapt only
 # the pinned builder's lookup; leave the checksum-verified archive intact.
