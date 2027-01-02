@@ -1,0 +1,15 @@
+#!/bin/sh
+# Gondolin 0.14 uses DHCP. Newer controllers supply gondolin.net at boot.
+set -eu
+case "$1" in
+    bound|renew)
+        : "${interface:?}" "${ip:?}" "${mask:?}" "${router:?}" "${dns:?}"
+        test "$interface" = eth0
+        ip addr replace "$ip/$mask" dev eth0
+        ip route replace default via "${router%% *}" dev eth0
+        : > /run/resolv.conf
+        for server in $dns; do
+            printf 'nameserver %s\n' "$server" >> /run/resolv.conf
+        done
+        ;;
+esac

@@ -2,8 +2,10 @@ FROM quay.io/fedora/fedora-minimal:45 AS base
 FROM base AS guest
 # hadolint ignore=DL3041
 RUN microdnf install -y --setopt=install_weak_deps=0 libatomic libstdc++ \
-    iproute kmod e2fsprogs tar gzip ca-certificates \
+    iproute kmod e2fsprogs tar gzip ca-certificates busybox \
+    && test -x /usr/bin/udhcpc \
     && microdnf clean all
+COPY --chmod=755 udhcpc.script /usr/share/udhcpc/default.script
 ARG MISE_VERSION=2026.12.23
 ARG MISE_SHA256=de056bf64d652e1c35b1454f1ac17f4eea1ca03338aa05ec25aaba031509291b
 RUN curl -fsSL --retry 3 "https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/mise-v${MISE_VERSION}-linux-x64" -o /usr/bin/mise \

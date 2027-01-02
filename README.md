@@ -3,6 +3,9 @@
 Linux x86_64 guest for `tdesaules-agentic/agentic-runtime`. Fedora Minimal 45
 supplies the glibc userland. The Gondolin SDK's `alpine` build mode supplies
 the initramfs and QEMU kernel only. The krun backend boots libkrunfw.
+The pinned 0.14 test controller uses DHCP through Fedora's BusyBox client.
+Gondolin 0.15 supplies the guest network configuration on the kernel command
+line and skips DHCP.
 
 ## Local build
 
